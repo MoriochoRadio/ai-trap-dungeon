@@ -55,6 +55,7 @@ clang과 lld가 필요합니다.
 ./out/eval out/main/last.bin bot=1                 # 배우지 않는 규칙 로봇
 ./tools/measure.sh out/main                        # 측정 기록의 숫자 한꺼번에
 node tools/solo.cjs 1.5                            # 한 던전만 판 도전자
+node tools/owner.cjs                                # 솜씨가 다른 가짜 주인의 닷새 장사
 node tools/pack.cjs out/main m0,m0.3,m1,m3,m8,m20,m60,last # data/brains.js 만들기
 ./tools/build-web.sh                               # core/를 고쳤을 때
 ```

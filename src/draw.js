@@ -94,6 +94,8 @@ TD_PART(function (root) {
         g.fillStyle = C.wallEdge; const e = Math.max(1, s * 0.06); if (up) g.fillRect(x, y, s, e); if (lf) g.fillRect(x, y, e, s - (dn ? s * 0.42 : 0)); if (rt) g.fillRect(x + s - e, y, e, s - (dn ? s * 0.42 : 0)); }
       return this.still = c;
     }
+    // 손가락용: 누른 칸에 못 놓으면 바로 옆에서 놓을 수 있는 가장 가까운 칸
+    near(ev, ok) { const p = this.at(ev); if (p < 0 || ok(p)) return p; const b = this.c.getBoundingClientRect(), x = (ev.clientX - b.left) / b.width * W - 0.5, y = (ev.clientY - b.top) / b.height * H - 0.5; let best = p, far = 1.1; for (let q = 0; q < W * H; q++) { const d = Math.hypot(q % W - x, (q / W | 0) - y); if (d < far && ok(q)) { far = d; best = q; } } return best; }
     at(ev) { const b = this.c.getBoundingClientRect(), x = Math.floor((ev.clientX - b.left) / b.width * W), y = Math.floor((ev.clientY - b.top) / b.height * H); return x < 0 || y < 0 || x >= W || y >= H ? -1 : y * W + x; }
     pop(p, text, color) { this.fx.push({ p, text, color: color || '#fff', t0: this.now || 0 }); if (this.fx.length > 12) this.fx.shift(); }
     // view: {snap, from 이전 자리, k 0~1 걸음 진행, walk, face, dead}
