@@ -1,0 +1,15 @@
+{
+  "name": "ai-trap-dungeon",
+  "version": "1.0.0",
+  "private": true,
+  "description": "냄비를 쓴 AI 도전자들이 죽으면서 던전 깨는 법을 배우는 웹 게임",
+  "scripts": {
+    "start": "npx http-server . -p 8080",
+    "test": "node --test tests/rules.test.cjs tests/brain.test.cjs",
+    "test:page": "node --test tests/page.test.cjs"
+  },
+  "devDependencies": {
+    "@napi-rs/canvas": "^1.2.1",
+    "jsdom": "^31.3.0"
+  }
+}

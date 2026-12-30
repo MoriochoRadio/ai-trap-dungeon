@@ -1,0 +1,4 @@
+// 훈련 폴더에서 단계별 뇌를 골라 data/brains.js에 담습니다. node tools/pack.cjs out/폴더 m0,m1,...
+const fs = require('fs'), path = require('path'), TD = require('./load.cjs'), dir = process.argv[2], names = process.argv[3].split(','); const died = Object.fromEntries(fs.readFileSync(path.join(dir, 'deaths.csv'), 'utf8').trim().split('\n').map(l => { const a = l.split(','); return [a[0], a]; }));
+const out = names.map(n => { const b = fs.readFileSync(path.join(dir, n + '.bin')), w = new Float32Array(new Uint8Array(b).buffer); return { id: n, steps: +died[n][1], tries: +died[n][2], deaths: +died[n][3], w: TD.pack(w) }; });
+fs.writeFileSync(path.join(__dirname, '../data/brains.js'), '// tools/pack.cjs가 만든 파일. 훈련 단계별 뇌(float16).\n(typeof self!=="undefined"?self:globalThis).TD.STAGES=' + JSON.stringify(out) + ';\n'.replace('self', 'self')); console.log(out.map(o => o.id + ' ' + o.deaths).join(', '), fs.statSync(path.join(__dirname, '../data/brains.js')).size);
