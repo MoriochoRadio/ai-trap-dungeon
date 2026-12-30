@@ -49,13 +49,13 @@ clang과 lld가 필요합니다.
 
 ```sh
 ./tools/build.sh                                   # 훈련, 성적 재기 프로그램
-./out/train out/main 200 lr=1e-3 ent=0.015         # 2억 걸음. 4코어 리눅스에서 35분쯤
+./out/train out/main 150                             # 1억 5천만 걸음. 4코어 리눅스에서 30분쯤
 ./out/eval out/main/last.bin maps=1000 tries=20    # 처음 보는 던전 성적
 ./out/eval out/main/last.bin nolamp=1              # 등불 없이. blind, norice, nopin, nolook, notoss도 있음
 ./out/eval out/main/last.bin bot=1                 # 배우지 않는 규칙 로봇
-node tools/exam-maps.cjs out/main/m0.bin out/main/last.bin
+./tools/measure.sh out/main                        # 측정 기록의 숫자 한꺼번에
 node tools/solo.cjs 1.5                            # 한 던전만 판 도전자
-node tools/pack.cjs out/main m0,m0.3,m1,last       # data/brains.js 만들기
+node tools/pack.cjs out/main m0,m0.3,m1,m3,m8,m20,m60,last # data/brains.js 만들기
 ./tools/build-web.sh                               # core/를 고쳤을 때
 ```
 
