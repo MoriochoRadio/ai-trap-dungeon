@@ -52,6 +52,7 @@ typedef struct {
   float logp[ROWS], val[ROWS + NENV], rew[ROWS], adv[ROWS], ret[ROWS]; u8 act[ROWS], end[ROWS]; u16 mask[ROWS]; i32 idx[ROWS];
   Net g; u32 rng; Mind mind; Plan plan; Tally tl; float sKL, sEnt, sV; i32 sN;
   Map only; i32 solo; float soloP; // 한 던전만 파는 훈련
+  float fell[NC]; // 한 던전만 팔 때 죽은 자리
   i32 series; // 한 던전에서 이어지는 도전 수
 } Shard;
 typedef struct { Net p, m, v; i32 step; } Mind0; // 뇌 하나와 Adam 상태
@@ -67,6 +68,7 @@ BIG void collect(Shard *S, const Net *N, const Knob *K) {
     if (c < 4 && e->bag[KEY] < doors && e->evT < 0) w += K->door; if (c == A_TAKE && e->nbag > bag) w += K->take;
     if (over) w += over == CLEARED ? K->clear : K->death;
     S->rew[r] = w; S->end[r] = over > 0;
+    if (over && over != CLEARED && S->solo) S->fell[e->pos] += 1;
     if (over) {
       Tally *q = &S->tl; q->runs++; q->clears += over == CLEARED; q->len += e->t; q->springs += e->springs; q->why[over]++; for (int k = 0; k < NACT; k++) q->use[k] += e->use[k]; for (int k = 0; k < NEFF; k++) q->fired[k] += e->fired[k];
       if (e->b.tries == 1) { q->first++; q->firstClear += over == CLEARED; } if (e->b.tries >= 5) { q->late++; q->lateClear += over == CLEARED; }

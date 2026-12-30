@@ -48,8 +48,9 @@ E_(laneSnap) void laneSnap(int l) {
 // 나침반이 고른 자리들: 화면에서 "어디로 가는지"를 보여 줄 때 씀
 E_(laneAim) void laneAim(int l) { const Env *e = &L[l]; think(e, &MD); for (int i = 0; i < C_N; i++) { int a = MD.safe.at[i], b = MD.bold.at[i]; IO[i * 4] = a; IO[i * 4 + 1] = a < 0 ? -1 : MD.safe.dir[a]; IO[i * 4 + 2] = b; IO[i * 4 + 3] = b < 0 ? -1 : MD.bold.dir[b]; } }
 
-E_(learnInit) void learnInit(u32 seed, int keep) { KB = KNOB; KB.mb = 512; KB.lr = 1e-3f; if (!keep) { ZERO(&BR, sizeof BR); newborn(&BR.p, seed); } else { ZERO(&BR.m, sizeof BR.m); ZERO(&BR.v, sizeof BR.v); BR.step = 0; } ZERO(&SH.g, sizeof SH.g); openShard(&SH, seed); learnSteps = 0; }
+E_(learnInit) void learnInit(u32 seed, int keep) { KB = KNOB; KB.mb = 512; KB.lr = 1e-3f; if (!keep) { ZERO(&BR, sizeof BR); newborn(&BR.p, seed); } else { ZERO(&BR.m, sizeof BR.m); ZERO(&BR.v, sizeof BR.v); BR.step = 0; } ZERO(&SH.g, sizeof SH.g); openShard(&SH, seed); ZERO(SH.fell, sizeof SH.fell); learnSteps = 0; }
 E_(learnSolo) void learnSolo(float p, int series) { SH.only = M0; SH.solo = p > 0; SH.soloP = p; SH.series = series; for (int i = 0; i < NENV; i++) fresh(&SH, i); }
+E_(learnFell) float *learnFell(void) { return SH.fell; }
 E_(learnKnob) void learnKnob(float lr, float ent) { KB.lr = lr; KB.ent = ent; }
 E_(learnCollect) void learnCollect(void) { collect(&SH, &BR.p, &KB); learnSteps += ROWS; }
 E_(learnEpoch) float learnEpoch(void) { double m = 0, q = 0; for (int i = 0; i < ROWS; i++) m += SH.adv[i]; m /= ROWS; for (int i = 0; i < ROWS; i++) q += (SH.adv[i] - m) * (SH.adv[i] - m); float sd = SQRT((float)(q / ROWS)) + 1e-6f; deal(&SH); shuffle(&SH); SH.sKL = SH.sEnt = 0; SH.sN = 0; for (int f = 0; f + KB.mb <= ROWS; f += KB.mb) { grade(&SH, &BR.p, &KB, f, KB.mb, KB.mb, (float)m, sd); adam(&BR, (float *)&SH.g, KB.lr, 0.5f); } FO[0] = SH.sKL / SH.sN; FO[1] = SH.sEnt / SH.sN; return FO[0]; }
