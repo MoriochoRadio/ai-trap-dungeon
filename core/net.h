@@ -42,7 +42,7 @@ FN void soft(const float *o, u32 mask, float sharp, float *p) {
 FN int draw(const float *p, u32 *s) { float u = unit(s); int last = A_LOOK; for (int a = 0; a < NACT; a++) if (p[a] > 0) { last = a; u -= p[a]; if (u <= 0) return a; } return last; }
 
 typedef struct { float gamma, lam, clip, ent, lr, vf, kl; float clear, death, news, door, take; int epochs, mb; } Knob;
-static const Knob KNOB = {0.995f, 0.95f, 0.2f, 0.01f, 5e-4f, 0.5f, 0.02f, 10, -2, 0.03f, 0.3f, 0.05f, 3, 2048};
+static const Knob KNOB = {0.995f, 0.95f, 0.2f, 0.01f, 1e-3f, 0.5f, 0.02f, 2, -0.4f, 0.006f, 0.06f, 0.01f, 4, 2048};
 #define NENV 48
 #define T_ 128
 #define ROWS (NENV * T_)

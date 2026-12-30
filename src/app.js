@@ -10,7 +10,7 @@
   const TINT = [{ color: '#f2b631', dark: '#c98a16', light: '#ffe08a' }, { color: '#f7faf8', dark: '#3a59a6', light: '#ffffff' }, { color: '#e06a4a', dark: '#97351d', light: '#ffb59c' }]; const look = i => Object.assign({ dents: Math.min(4, i) }, TINT[0]);
   const loadMine = () => { const j = store.get('td-raised'); if (!j) return; try { const o = JSON.parse(j), w = TD.unpack(o.w); if (w.length !== core.nw) return; core.brain(MINE).set(w); const old = stages.findIndex(s => s.mine); if (old >= 0) stages.splice(old, 1); stages.push({ net: MINE, deaths: o.deaths, mine: true, tint: 1 }); } catch (e) {} };
   const trained = TD.STAGES.length - 1; loadMine(); const stageName = s => s.mine ? `내가 키운 도전자, ${num(s.deaths)}번 죽어 봄` : s.deaths ? `${num(s.deaths)}번 죽어 본 도전자` : '한 번도 안 죽어 본 도전자';
-  const S = { mode: 'watch', map: TD.parse(TD.MAPS[0]), stage: Math.min(trained, 3), speed: 1, playing: true, lanes: [], seed: 1 + (Math.random() * 1e9 | 0) }; S.map.tip = TD.MAPS[0].tip;
+  const S = { mode: 'watch', map: TD.parse(TD.MAPS[0]), stage: Math.min(trained, 3), speed: 4, playing: true, lanes: [], seed: 1 + (Math.random() * 1e9 | 0) }; S.map.tip = TD.MAPS[0].tip;
   let toastT = 0; const toast = t => { const q = $('toast'); q.textContent = t; q.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => q.classList.remove('on'), 2600); };
   const icon = (size, f) => { const c = el('canvas', { 'aria-hidden': 'true' }), d = Math.min(2, window.devicePixelRatio || 1); c.width = c.height = size * d; const g = c.getContext('2d'); g.scale(d, d); f(g, size); return c; };
   const LEAD = {
@@ -47,10 +47,21 @@
   let frame = () => {};
   const MODES = {
     watch() {
-      const [l] = makeLanes(1); l.look = look(S.stage); l.open(S.map, stages[S.stage].net, S.seed++); plate(S.map.name, S.map.tip || ''); side.textContent = '';
-      const n = el('p', { class: 'big' }), sub = el('p', { class: 'sub' }), v = vitals(), m = mind(), k1 = gauge('지도', '#1d2f5e', 1), k2 = gauge('함정', '#1d2f5e', 1);
-      side.append(n, sub, stageSlider(() => { l.setNet(stages[S.stage].net); l.look = look(S.stage); }), el('h3', {}, '지금 몸 상태'), v.e, el('h3', {}, '속마음'), m.e, el('h3', {}, '물려받은 수첩'), k1.e, k2.e, el('div', { class: 'row' }, el('button', { class: 'btn', on: { click() { l.rush(20); } } }, '20번 건너뛰기')));
-      frame = now => { const s = l.view.snap, wins = l.runs.filter(r => r.over === 5).length, first = l.runs.find(r => r.over === 5); n.textContent = `${s.tries}번째 도전`; sub.textContent = `냄비 ${l.runs.length - wins}개, 성공 ${wins}번` + (first ? `. 첫 성공은 ${first.n}번째` : ''); v.set(s); m.set(l, now); const k = l.known(); k1.set(k.map, Math.round(k.map * 100) + '%'); k2.set(k.total ? k.traps / k.total : 1, `${k.traps}/${k.total}`); shelf(l.runs); };
+      const [l] = makeLanes(1); plate(S.map.name, S.map.tip || ''); side.textContent = ''; const base = stages.filter(s => !s.mine);
+      const n = el('p', { class: 'big' }), sub = el('p', { class: 'sub' }), v = vitals(), m = mind(), k1 = gauge('지도', '#1d2f5e', 1), k2 = gauge('함정', '#1d2f5e', 1), who = el('div'), PER = 4; let gen = 0, book = base.map(() => []), rows = [];
+      const load = () => { l.look = look(S.follow ? gen : S.stage); l.open(S.map, (S.follow ? base[gen] : stages[S.stage]).net, S.seed++); };
+      const setup = () => {
+        who.textContent = ''; who.append(el('div', { class: 'seg', role: 'group', 'aria-label': '보는 방법', style: 'width:100%' }, ...[['세대 따라가기', true], ['한 도전자만', false]].map(([t, q]) => el('button', { 'aria-pressed': String(!!S.follow === q), on: { click() { if (!!S.follow === q) return; S.follow = q; gen = 0; book = base.map(() => []); setup(); load(); } } }, t)))); l.limit = S.follow ? PER : 0; rows = [];
+        if (S.follow) { const t = el('div', { class: 'gens' }); base.forEach((s, i) => { const bar = el('b'), w = el('span'), r = el('button', { class: 'gen', title: '이 세대부터 보기', on: { click() { gen = i; for (let k = i; k < book.length; k++) book[k] = []; load(); } } }, el('span', {}, s.deaths ? num(s.deaths) + '번' : '갓 옴'), el('i', {}, bar), w); t.append(r); rows.push([r, bar, w]); }); who.append(el('p', { class: 'hint', style: 'margin-top:8px' }, `죽어 본 수가 늘 때마다 ${PER}명씩, 백지 수첩으로 들어가요. 막대는 국자에 가장 가까이 간 만큼이에요.`), t); }
+        else who.append(stageSlider(() => { l.setNet(stages[S.stage].net); l.look = look(S.stage); }));
+      };
+      l.onDone = () => { if (!S.follow) return; if (gen < base.length - 1) gen++; else { gen = 0; book = base.map(() => []); toast('처음 세대부터 다시 봐요'); } load(); }; l.onEnd = r => { if (S.follow) book[gen].push(r); };
+      const skip = el('button', { class: 'btn', on: { click() { if (S.follow) { const had = l.runs.length; l.rush(PER - had); l.runs.slice(had).forEach(r => { if (!book[gen].includes(r)) book[gen].push(r); }); } else l.rush(20); } } });
+      side.append(n, sub, el('div', { style: 'height:10px' }), who, el('div', { class: 'row' }, skip), el('h3', {}, '지금 몸 상태'), v.e, el('h3', {}, '속마음'), m.e, el('h3', {}, '물려받은 수첩'), k1.e, k2.e); if (S.follow === undefined) S.follow = true; setup(); load();
+      frame = now => { const s = l.view.snap, wins = l.runs.filter(r => r.over === 5).length, first = l.runs.find(r => r.over === 5); skip.textContent = S.follow ? '다음 세대로' : '20번 건너뛰기';
+        n.textContent = S.follow ? (base[gen].deaths ? `${num(base[gen].deaths)}번 죽어 본 세대` : '갓 온 첫 세대') : `${s.tries}번째 도전`; sub.textContent = S.follow ? `${PER}명 가운데 ${Math.min(PER, l.runs.length + (l.view.dead ? 0 : 1))}번째` : `냄비 ${l.runs.length - wins}개, 성공 ${wins}번` + (first ? `. 첫 성공은 ${first.n}번째` : '');
+        if (S.follow) rows.forEach(([r, bar, w], i) => { const a = book[i], best = a.reduce((x, y) => Math.max(x, y.went || 0), 0), c = a.filter(y => y.over === 5).length; r.classList.toggle('now', i === gen); bar.style.width = best * 100 + '%'; bar.className = c ? 'won' : ''; w.textContent = a.length ? (c ? `성공 ${c}` : Math.round(best * 100) + '%') : ''; });
+        v.set(s); m.set(l, now); const k = l.known(); k1.set(k.map, Math.round(k.map * 100) + '%'); k2.set(k.total ? k.traps / k.total : 1, `${k.traps}/${k.total}`); shelf(l.runs); };
     },
     duel() {
       const ls = makeLanes(3, true), set = [0, Math.max(1, Math.round(trained / 3)), trained], seed = S.seed++; ls.forEach((l, i) => { l.look = look(set[i]); l.open(S.map, stages[set[i]].net, seed); }); plate(S.map.name, S.map.tip || ''); side.textContent = '';

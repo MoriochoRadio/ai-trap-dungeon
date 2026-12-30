@@ -48,7 +48,7 @@ BIG void think(const Env *e, Mind *M) {
 }
 FN void compass(const Paths *P, int at, float *o) {
   if (at < 0) return; int d = P->dist[at] - 1; if (P->dir[at] < 4) o[P->dir[at]] = 1;
-  o[4] = 1.0f / (1.0f + d * 0.25f); o[5] = fmin_(1, d / 40.0f) + 0.1f;
+  o[4] = 1.0f / (1.0f + d * 0.25f); o[5] = fmin_(2, d / 60.0f) + 0.1f;
 }
 // 가려 보는 실험용: 1 수첩의 무덤, 2 배고픔, 4 기름, 8 함정 정체, 16 나침반
 BIG void observe(const Env *e, const Mind *M, float *o) {

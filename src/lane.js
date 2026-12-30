@@ -6,9 +6,9 @@ TD_PART(function (root) {
   TD.deathText = (r, map) => r.over === 5 ? '국자다!' : r.over === 1 ? '포크에 콕' : r.over === 2 ? '묵이에게 쿵' : r.over === 3 ? '배고파…' : '길을 잃었다';
   class Lane {
     constructor(core, id, canvas) { this.core = core; this.id = id; this.board = new TD.Board(canvas); this.runs = []; this.speed = 1; this.playing = true; this.acc = 0; this.view = null; this.limit = 0; this.look = {}; }
-    open(map, net, seed) { this.map = map; this.net = net; this.board.setMap(map); this.core.setMap(map); this.core.x.laneOpen(this.id, seed >>> 0, net); this.runs = []; this.done = false; this.show(); }
+    open(map, net, seed) { if (this.map !== map || !this.far) this.far = TD.distances(map); this.map = map; this.net = net; this.board.setMap(map); this.core.setMap(map); this.core.x.laneOpen(this.id, seed >>> 0, net); this.runs = []; this.done = false; this.show(); }
     // 주인이 고친 던전으로 이어 가기. 그대로인 함정의 기록은 수첩에 남음
-    refit(map) { const old = this.map, same = map.traps.map(q => old.traps.findIndex(a => ['pos', 'trig', 'eff', 'look', 'period', 'phase'].every(k => a[k] === q[k]))); this.map = map; this.board.setMap(map); this.core.setMap(map); same.forEach((v, i) => { this.core.io[4096 + i] = v; }); this.core.x.laneRefit(this.id); this.done = false; this.show(); }
+    refit(map) { this.far = TD.distances(map); const old = this.map, same = map.traps.map(q => old.traps.findIndex(a => ['pos', 'trig', 'eff', 'look', 'period', 'phase'].every(k => a[k] === q[k]))); this.map = map; this.board.setMap(map); this.core.setMap(map); same.forEach((v, i) => { this.core.io[4096 + i] = v; }); this.core.x.laneRefit(this.id); this.done = false; this.show(); }
     setNet(net) { this.net = net; this.core.x.laneNetSet(this.id, net); }
     show() { const s = this.core.snap(this.id, this.map); this.view = { snap: s, from: s.pos, k: 1, face: this.view ? this.view.face : 1, look: this.look }; this.path = null; }
     step(fast) {
@@ -18,7 +18,7 @@ TD_PART(function (root) {
       if (!fast) { if (s.evE >= 0) this.board.pop(s.pos, SAY[s.evE], '#ffc2d2'); else if (s.evM) this.board.pop(s.pos, '말캉!', '#ffd9b0'); else if (a === 4) this.board.pop(s.pos, '냠'); else if (a === 5) this.board.pop(s.pos, '옜다 먹어라'); else if (a === 6) this.board.pop(s.pos, '기름 콸콸'); else if (a === 7) this.board.pop(s.pos, '캬, 식혜'); else if (a === 8) this.board.pop(s.pos, '밀대 뚝!'); else if (a === 9 && s.nbag > was.nbag) this.board.pop(s.pos, '챙겼다'); }
       if (over) this.end(s); return !!over;
     }
-    end(s) { const r = { over: s.over, t: s.t, pos: s.pos, killer: s.killer, springs: s.springs, fired: s.fired, n: s.tries }; if (!this.script) this.runs.push(r); this.view.dead = 0.01; this.view.won = r.over === 5; this.board.pop(s.pos, TD.deathText(r), r.over === 5 ? '#ffe08a' : '#fff'); if (this.onEnd) this.onEnd(r); }
+    end(s) { const r = { over: s.over, t: s.t, pos: s.pos, killer: s.killer, springs: s.springs, fired: s.fired, n: s.tries, went: this.went(s) }; if (!this.script) this.runs.push(r); this.view.dead = 0.01; this.view.won = r.over === 5; this.board.pop(s.pos, TD.deathText(r), r.over === 5 ? '#ffe08a' : '#fff'); if (this.onEnd) this.onEnd(r); }
     next() { this.view.dead = 0; if (this.script) { this.done = true; return; } if (this.limit && this.runs.length >= this.limit) { this.done = true; if (this.onDone) this.onDone(); return; } this.core.x.laneBegin(this.id); this.show(); }
     tick(dt) {
       if (!this.playing || this.done || !this.view) return; const v = this.view, sp = this.speed;
@@ -27,11 +27,14 @@ TD_PART(function (root) {
       let n = Math.min(60, Math.floor(this.acc)); this.acc -= n; while (n-- > 0) if (this.step(true)) return; const c = this.core.snap(this.id, this.map); v.from = c.pos; v.snap = c; v.k = 1; v.mfrom = null;
     }
     draw(now) { this.view && (this.view.look = this.look); this.board.draw(this.view, now); }
+    // 이번 도전에서 국자에 얼마나 가까이 갔는지 0~1
+    went(s) { const f = this.far; let best = f[this.map.start]; for (let p = 0; p < TD.NC; p++) if (s.cell[p] >> 16 & 255 && f[p] >= 0 && f[p] < best) best = f[p]; return s.over === 5 ? 1 : 1 - best / Math.max(1, f[this.map.start]); }
     // 남은 도전을 한꺼번에
-    rush(n) { if (this.view.dead) this.next(); if (this.done || n <= 0) return; const r = this.core.rush(this.id, n), base = this.runs.length; r.runs.forEach((a, i) => { a.n = base + i + 1; this.runs.push(a); }); const s = this.core.snap(this.id, this.map); this.view = { snap: s, from: s.pos, k: 1, face: 1, dead: 0.6, won: s.over === 5 }; }
+    rush(n) { if (this.view.dead) this.next(); if (this.done || n <= 0) return; const r = this.core.rush(this.id, n), base = this.runs.length; r.runs.forEach((a, i) => { const f = this.far; a.n = base + i + 1; a.went = a.over === 5 ? 1 : Math.max(0, 1 - Math.max(0, f[a.pos]) / Math.max(1, f[this.map.start])); this.runs.push(a); }); const s = this.core.snap(this.id, this.map); this.view = { snap: s, from: s.pos, k: 1, face: 1, dead: 0.6, won: s.over === 5 }; }
     known() { const s = this.view.snap; let a = 0, b = 0; for (let p = 0; p < TD.NC; p++) if (this.map.ter[p]) { b++; a += s.cell[p] >> 4 & 1; } return { map: a / b, traps: s.trap.filter(t => t.book === 2).length, total: this.map.traps.length }; }
   }
   TD.Lane = Lane;
+  TD.distances = m => { const d = new Int16Array(TD.NC).fill(-1), q = [m.goal]; d[m.goal] = 0; for (let h = 0; h < q.length; h++) for (const k of [1, -1, TD.W, -TD.W]) { const p = q[h] + k; if (m.ter[p] && d[p] < 0) { d[p] = d[q[h]] + 1; q.push(p); } } return d; };
   // 어디로 가는지 말로: 고른 걸음과 방향이 같은 가장 가까운 것
   const AIM = ['황금 국자', '안 가 본 쪽', '잠긴 문', '주먹밥', '기름병', '식혜', '열쇠', '밀대'];
   TD.motive = lane => {

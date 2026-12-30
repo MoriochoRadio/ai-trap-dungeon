@@ -1,0 +1,5 @@
+// 한 던전만 판 도전자와 여러 던전을 떠돈 도전자 견주기: node tools/solo.cjs [백만 걸음]
+const TD = require('./load.cjs'), M = +(process.argv[2] || 1.5) * 1e6, only = process.argv[3];
+for (const d of TD.MAPS) { if (only && !only.split(',').includes(d.id)) continue; const c = new TD.Core(), m = TD.parse(d); c.setMap(m); c.x.learnInit(11, 0); c.x.learnSolo(1, 12); let runs = 0, wins = 0, first = 0, half = 0, steps = 0;
+  while (steps < M) { c.x.learnCollect(); steps += 6144; for (let e = 0; e < 3; e++) if (c.x.learnEpoch() > 0.03) break; c.x.learnTally(); const n = c.io[0], w = c.io[1]; runs += n; wins += w; if (!first && wins) first = runs - wins; if (!half && n > 20 && w / n > 0.5) half = runs - wins; }
+  const ex = (maps, tries, f) => { c.x.exam(-1, 640000000, maps, tries, f); return Math.round(Array.from(c.io.subarray(0, tries)).reduce((a, b) => a + b) / maps / tries * 100); }; c.setMap(m); const here = ex(60, 5, 256), away = ex(300, 5, 0); console.log(`${d.name} | 첫 성공까지 ${first}번 죽음 | 절반 깨기까지 ${half || '못 함'} | 이 던전 ${here}% | 처음 보는 던전 ${away}%`); }
