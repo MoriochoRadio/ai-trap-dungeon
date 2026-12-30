@@ -1,7 +1,7 @@
 // 주인 되기: 함정을 만들고 놓고, 닷새 동안 손님(도전자)을 받습니다.
 (function (root) {
   'use strict';
-  const TD = root.TD, DAYS = 5, GUESTS = 12, cap = day => 18 + 7 * (day - 1);
+  const TD = root.TD, DAYS = 5, GUESTS = 12, cap = day => 22 + 8 * (day - 1);
   // 냄비 하나의 값. 같은 까닭이 되풀이되면 줄고, 여러 효과가 거들면 늘어남
   function points(runs) {
     const seen = {}; let sum = 0; for (const r of runs) { if (r.over === 5) continue; const why = r.over + ':' + (r.over === 1 ? r.killer : ''), n = seen[why] = (seen[why] || 0) + 1; r.pt = Math.max(2, 12 - 2 * n); for (let i = 1; i < 7; i++) if (r.fired >> i & 1) r.pt += 2; sum += r.pt; } return sum;

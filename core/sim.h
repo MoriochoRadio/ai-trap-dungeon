@@ -29,6 +29,7 @@ static const int DX[4] = {0, 1, 0, -1}, DY[4] = {-1, 0, 1, 0}, DP[4] = {-W, 1, W
 #define FOOD_MAX 200
 #define OIL_MAX 150
 #define NEAR_REST 8
+#define WICK 8
 
 typedef struct { u16 pos; u8 type, pad; } Item;
 typedef struct { u16 pos; u8 trig, eff, look, period, phase, pad; } Trap;
@@ -41,7 +42,7 @@ typedef struct {
   u8 own[NC], kn[MAXT], mk[MAXM]; // 이번 도전에서 직접 본 것. 어두우면 수첩을 못 읽어 이것만 앎
   u8 ter[NC], vis[NC], been[NC], taken[MAXI], off[MAXT], rest[MAXT];
   Mon mon[MAXM];
-  i32 pos, hp, food, oil, lamp, stuck, t, over, last, bag[NITEM], nbag;
+  i32 pos, hp, food, oil, lamp, wick, stuck, t, over, last, bag[NITEM], nbag;
   u32 rng;
   i32 news;      // 이번 걸음에 새로 본 칸
   i32 evT, evE;  // 이번 걸음에 발동한 함정 번호와 효과(없으면 -1)
@@ -107,7 +108,7 @@ BIG void begin(Env *e) {
   initRays();
   COPY(e->ter, e->m.ter, NC); ZERO(e->own, NC); ZERO(e->kn, MAXT); ZERO(e->mk, MAXM); ZERO(e->been, NC); ZERO(e->taken, MAXI); ZERO(e->off, MAXT); ZERO(e->rest, MAXT);
   for (int i = 0; i < e->m.nm; i++) { e->mon[i] = (Mon){.pos = e->m.mon[i], .home = e->m.mon[i], .st = M_SLEEP}; }
-  e->pos = e->m.start; e->hp = e->m.hp0; e->food = e->m.food0; e->oil = e->noLamp ? 0 : e->m.oil0; e->lamp = e->oil > 0; e->stuck = e->t = e->over = 0; e->last = -1; ZERO(e->bag, sizeof e->bag); e->nbag = 0;
+  e->pos = e->m.start; e->hp = e->m.hp0; e->food = e->m.food0; e->oil = e->noLamp ? 0 : e->m.oil0; e->lamp = e->oil > 0; e->wick = 0; e->stuck = e->t = e->over = 0; e->last = -1; ZERO(e->bag, sizeof e->bag); e->nbag = 0;
   e->evT = e->evE = e->killer = -1; e->evM = 0; ZERO(e->use, sizeof e->use); ZERO(e->fired, sizeof e->fired); e->hits = e->springs = e->worn = 0;
   if (e->blindBook) { ZERO(&e->b, sizeof e->b); }
   e->b.tries++; e->news = 0; look(e); e->been[e->pos] = 1; e->news = 0;
@@ -154,7 +155,7 @@ BIG u32 legal(const Env *e) {
   if (e->bag[SIKHYE]) k |= 1u << A_DRINK;
   if (e->bag[PIN] && pinTarget(e, &kind) >= 0) k |= 1u << A_PIN;
   if (e->nbag < BAG && itemAt(e, e->pos) >= 0) k |= 1u << A_TAKE;
-  if (e->lamp || e->oil > 0) k |= 1u << A_LAMP;
+  if (!e->wick && (e->lamp || e->oil > 0)) k |= 1u << A_LAMP;
   return k;
 }
 // 묵이 한 마리의 한 걸음
@@ -190,9 +191,9 @@ BIG int step(Env *e, int act) {
     case A_PIN: k = pinTarget(e, &kind); if (e->bag[PIN] && k >= 0) { e->bag[PIN]--; e->nbag--; if (kind == 0) e->mon[k].st = M_OUT; else if (kind == 1) e->off[k] = 1; else e->ter[k] = FLOOR; } break;
     case A_TAKE: k = itemAt(e, e->pos); if (k >= 0 && e->nbag < BAG) { e->taken[k] = 1; e->bag[e->m.it[k].type]++; e->nbag++; for (int i = 0; i < e->m.nt; i++) if (e->m.tr[i].trig == TR_GRAB && e->m.tr[i].pos == e->pos && !e->off[i]) { e->off[i] = 1; spring(e, i); break; } } break;
     case A_LOOK: search = 1; break;
-    case A_LAMP: e->lamp = !e->lamp && e->oil > 0; break;
+    case A_LAMP: if (!e->wick) { e->lamp = !e->lamp && e->oil > 0; e->wick = WICK + 1; } break; // 심지는 한 번 만지면 식을 때까지 못 만짐
   }
-  if (e->stuck) e->stuck--;
+  if (e->stuck) e->stuck--; if (e->wick) e->wick--;
   if (moved && e->pos == e->m.goal) { look(e); finish(e, CLEARED); return e->over; }
   // 함정
   for (int i = 0; i < e->m.nt && !e->over; i++) {

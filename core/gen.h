@@ -64,6 +64,7 @@ BIG void generate(Map *m, u32 seed, const Taste *want) {
     // 먹을 것과 기름: 넉넉한 던전부터 빠듯한 던전까지
     int cells = 0; for (int i = 0; i < NC; i++) cells += m->ter[i] == FLOOR;
     int want1 = (int)(need * 1.7f + cells * 0.35f); float fat = 1.7f - 1.1f * q.hunger; int food = (int)(want1 * fat); m->food0 = imin(FOOD_MAX, imax(30, (int)(food * (0.3f + 0.6f * unit(s))))); int rn = imin(5, (food - m->food0 + RICE_FOOD / 2) / RICE_FOOD); if (rn < 0) rn = 0; if (chance(s, 0.3f)) rn++;
+    if (q.hunger > 0.55f) { m->food0 = imax(20, imin(FOOD_MAX, (int)(need * (0.45f + 0.6f * unit(s))))); rn = imax(rn, 1 + need / 70 + below(s, 2)); } // 꼭 먹어야 깨는 던전
     float lit = 1.7f - 1.4f * q.dark; int oil = (int)(want1 * lit); m->oil0 = imin(OIL_MAX, (int)(oil * (0.2f + 0.7f * unit(s)))); m->oil0 = imax(m->oil0, 15); int on = imin(4, imax(0, (oil - m->oil0 + OIL_T / 2) / OIL_T));
     m->hp0 = 100; flood(m->ter, f, 0, 0, dg, 0);
     for (int i = 0; i < rn; i++) put(m, spot(m, s, i == 0 ? dg : 0), RICE); for (int i = 0; i < on; i++) put(m, spot(m, s, i == 0 ? dg : 0), OIL);

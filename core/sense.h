@@ -82,5 +82,5 @@ BIG void observe(const Env *e, const Mind *M, float *o) {
     o[9] = e->stuck / 6.0f; for (int i = 0; i < NITEM; i++) { o[10 + i] = e->bag[i] > 0; o[15 + i] = e->bag[i] / 3.0f; } o[20] = e->nbag >= BAG; o[21] = e->nbag / 3.0f;
     if (here >= 0) { o[22 + e->m.it[here].type] = 1; o[27] = M->bait[e->pos] > 0; } o[28] = e->t / 300.0f; o[29] = fmin_(1, (e->b.tries - 1) / 5.0f); o[30] = fmin_(1, cnt / 4.0f); o[31] = at >= 0 && !cnt; if (e->last >= 0 && e->last < 4) o[32 + e->last] = 1; o += 36; }
   // 문을 마주했는지, 밀대가 지금 무엇에 닿는지
-  { int kind = -1; if (pinTarget(e, &kind) >= 0) o[kind] = 1; o[3] = tossTarget(e) >= 0; for (int i = 0; i < e->m.nm; i++) if (e->mon[i].st == M_EAT) o[4] = 1; o += 8; }
+  { int kind = -1; if (pinTarget(e, &kind) >= 0) o[kind] = 1; o[3] = tossTarget(e) >= 0; for (int i = 0; i < e->m.nm; i++) if (e->mon[i].st == M_EAT) o[4] = 1; o[5] = e->wick / 8.0f; o += 8; }
 }

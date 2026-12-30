@@ -30,6 +30,8 @@ E_(makeMap) u32 makeMap(u32 seed, float level) { u32 s = seedOf(seed ^ 0x5bd1e99
 E_(check) int check(u32 seed) { int n = solve(&PL, &M0, seed); for (int i = 0; i < n; i++) IO[i] = PL.c.act[i]; return n; }
 
 E_(laneOpen) void laneOpen(int l, u32 seed, int net) { L[l].noLamp = L[l].blindBook = 0; enter(&L[l], &M0, seed); laneNet[l] = net; laneRng[l] = seedOf(seed + 99); laneAct_[l] = -1; }
+// 해답을 걸을 때: 던전을 다 아는 사람으로 시작
+E_(laneKnowAll) void laneKnowAll(int l) { allKnown(&L[l]); }
 // 주인이 던전을 고쳤을 때: 수첩은 남고, 고친 자리의 함정 기록만 지워짐. same[i]는 새 함정 i가 옛 함정 몇 번인지(-1 새것)
 E_(laneRefit) void laneRefit(int l) { const i32 *same = IO + 4096; Book b = L[l].b; Env *e = &L[l]; u8 k[MAXT]; ZERO(k, MAXT); for (int i = 0; i < M0.nt; i++) if (same[i] >= 0) k[i] = b.know[same[i]]; COPY(b.know, k, MAXT); e->m = M0; e->b = b; begin(e); }
 E_(laneBegin) void laneBegin(int l) { begin(&L[l]); laneAct_[l] = -1; }

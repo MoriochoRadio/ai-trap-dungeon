@@ -5,8 +5,10 @@
 #include "plan.h"
 typedef float v8 __attribute__((vector_size(32), aligned(16)));
 typedef float f32a __attribute__((aligned(4)));
+#ifndef H1
 #define H1 128
 #define H2 64
+#endif
 #define OUT 16
 #define VAL 12
 #define NW (NIN * H1 + H1 + H1 * H2 + H2 + H2 * OUT + OUT)
@@ -41,8 +43,8 @@ FN void soft(const float *o, u32 mask, float sharp, float *p) {
 }
 FN int draw(const float *p, u32 *s) { float u = unit(s); int last = A_LOOK; for (int a = 0; a < NACT; a++) if (p[a] > 0) { last = a; u -= p[a]; if (u <= 0) return a; } return last; }
 
-typedef struct { float gamma, lam, clip, ent, lr, vf, kl; float clear, death, news, door, take; int epochs, mb; } Knob;
-static const Knob KNOB = {0.995f, 0.95f, 0.2f, 0.01f, 1e-3f, 0.5f, 0.02f, 2, -0.4f, 0.006f, 0.06f, 0.01f, 4, 2048};
+typedef struct { float gamma, lam, clip, ent, lr, vf, kl; float clear, death, news, door, take, tick; int epochs, mb; } Knob;
+static const Knob KNOB = {0.995f, 0.95f, 0.2f, 0.01f, 1e-3f, 0.5f, 0.02f, 2, -0.4f, 0.006f, 0.06f, 0.01f, 0.003f, 4, 2048};
 #define NENV 48
 #define T_ 128
 #define ROWS (NENV * T_)
@@ -64,7 +66,7 @@ BIG void collect(Shard *S, const Net *N, const Knob *K) {
   for (int t = 0; t <= T_; t++) for (int i = 0; i < NENV; i++) {
     Env *e = &S->env[i]; int r = t * NENV + i; think(e, &S->mind); observe(e, &S->mind, S->x[r]); forward(N, S->x[r], &a); S->val[r] = a.o[VAL]; if (t == T_) continue;
     u32 m = legal(e); soft(a.o, m, 1, p); int c = draw(p, &S->rng); S->mask[r] = m; S->act[r] = c; S->logp[r] = loge(p[c]);
-    int doors = e->bag[KEY], bag = e->nbag, over = step(e, c); float w = K->news * e->news;
+    int doors = e->bag[KEY], bag = e->nbag, over = step(e, c); float w = K->news * e->news - K->tick;
     if (c < 4 && e->bag[KEY] < doors && e->evT < 0) w += K->door; if (c == A_TAKE && e->nbag > bag) w += K->take;
     if (over) w += over == CLEARED ? K->clear : K->death;
     S->rew[r] = w; S->end[r] = over > 0;
